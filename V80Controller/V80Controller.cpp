@@ -22,10 +22,9 @@ std::string V80Controller::GetDeviceLocation() { return "HID: " + location; }
 bool V80Controller::ReadConfig(unsigned char* cfg)
 {
     unsigned char cmd[6] = { 0x05, 0x11, 0x00, 0x00, 0x00, 0x00 };
-    if(hid_send_feature_report(dev, cmd, sizeof(cmd)) < 0)
-    {
-        return false;
-    }
+    /* report 05 lives on a different HID collection and fails here; the config */
+    /* can be read without it, so ignore the result */
+    hid_send_feature_report(dev, cmd, sizeof(cmd));
 
     memset(cfg, 0, V80_CFG_LEN);
     cfg[0] = 0x04;
