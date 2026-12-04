@@ -1,0 +1,50 @@
+name: Build OpenRGB with V80 mouse support
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Get your files (the V80Controller folder)
+        uses: actions/checkout@v4
+        with:
+          path: mine
+
+      - name: Get OpenRGB source
+        run: git clone --depth 1 https://github.com/CalcProgrammer1/OpenRGB.git OpenRGB
+
+      - name: Add the V80 controller
+        shell: pwsh
+        run: Copy-Item -Recurse mine\V80Controller OpenRGB\Controllers\V80Controller
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: 'win64_msvc2022_64'
+          modules: 'qt5compat'
+          cache: true
+
+      - name: Set up Visual Studio compiler
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install jom
+        run: choco install jom -y --no-progress
+
+      - name: Build
+        shell: cmd
+        working-directory: OpenRGB
+        run: |
+          qmake OpenRGB.pro CONFIG-=debug_and_release CONFIG+=release
+          jom
+          windeployqt --no-quick-import --no-translations --no-system-d3d-compiler --no-compiler-runtime --no-opengl-sw --no-network .\release\
+
+      - name: Upload the finished program
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenRGB-V80-Windows
+          path: OpenRGB/release
